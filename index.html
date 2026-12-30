@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Secret Santa</title>
+<meta name="claude:search" content="A Secret Santa name-drawing page that needs no accounts. The organizer pastes in the list of names and gift preferences, the page draws the pairs and gives each person a short 6-digit code, and each person enters their code to see who they are buying for and what that person would like. The pairs are never shown on screen. Like drawing names out of a hat for a gift exchange.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbf7f4,#150a0c);--ink:light-dark(#22121a,#f6ecee);--soft:light-dark(#6d5760,#c9b4ba);--red:light-dark(#a3162d,#c42a43);--pine:light-dark(#1f5a3f,#5fbf8e);--card:light-dark(#ffffff,#22131a);--line:light-dark(#ead9dc,#3e2530);--gold:#f2b632}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fredoka,"Nunito Sans",sans-serif;line-height:1.05;margin:0}
+button,input,textarea{font:inherit}
+input,textarea{font-size:16px;width:100%;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);min-height:48px}
+input:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button{min-height:44px;padding:10px 18px;border:0;border-radius:12px;background:var(--red);color:#fff;font-weight:700;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+button:disabled{opacity:.5;cursor:default}
+.wrap{max-width:1100px;margin:0 auto;padding:0 18px}
+.msg{min-height:1.4em;font-size:15px;color:var(--soft);margin:8px 0 0}.msg.err{color:var(--red)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--red);color:#fff;overflow:hidden}
+header .wrap{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;align-items:center;padding-top:32px;padding-bottom:28px}
+header h1{font-size:clamp(38px,7vw,58px);font-weight:700}
+header p{font-size:17px;max-width:48ch;margin:12px 0 0;opacity:.95}
+header svg{width:100%;max-height:230px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px}
+nav a{color:#fff;text-decoration:none;font-weight:700;padding:10px 16px;border-radius:999px;background:rgba(255,255,255,.14);min-height:44px;display:inline-flex;align-items:center}
+nav a[aria-current=page]{background:#fff;color:var(--red)}
+@media(max-width:640px){header .wrap{grid-template-columns:1fr}header svg{display:none}}
+</style>
+<header><div class="wrap">
+  <div>
+    <h1>Secret Santa</h1>
+    <p>Got your 6-digit code from the organizer? Enter it below to find out who you're buying for. Only you see your match.</p>
+  </div>
+  <svg viewBox="0 0 320 240" aria-hidden="true">
+    <circle cx="40" cy="30" r="3" fill="#fff" opacity=".7"/><circle cx="290" cy="50" r="4" fill="#fff" opacity=".6"/><circle cx="260" cy="210" r="3" fill="#fff" opacity=".5"/><circle cx="20" cy="170" r="4" fill="#fff" opacity=".5"/>
+    <rect x="70" y="100" width="170" height="120" rx="10" fill="#1f5a3f"/>
+    <rect x="58" y="76" width="194" height="36" rx="9" fill="#2a7552"/>
+    <rect x="143" y="76" width="24" height="144" fill="#f2b632"/>
+    <path d="M155 76c-20-40-62-38-56-12 4 16 36 14 56 12z" fill="none" stroke="#f2b632" stroke-width="12" stroke-linejoin="round"/>
+    <path d="M155 76c20-40 62-38 56-12-4 16-36 14-56 12z" fill="none" stroke="#f2b632" stroke-width="12" stroke-linejoin="round"/>
+    <g transform="rotate(-14 244 150)"><rect x="216" y="124" width="74" height="50" rx="8" fill="#fff"/><circle cx="228" cy="149" r="5" fill="#a3162d"/><rect x="240" y="140" width="40" height="7" rx="3.5" fill="#22121a" opacity=".85"/><rect x="240" y="153" width="28" height="7" rx="3.5" fill="#22121a" opacity=".35"/></g>
+    <path d="M167 112 222 140" stroke="#fff" stroke-width="2" stroke-dasharray="4 4"/>
+  </svg>
+</div></header>
+
+<style>
+main{padding:28px 0 40px}
+.view h2{font-size:clamp(26px,4vw,34px);margin-bottom:8px}
+.lead{color:var(--soft);max-width:66ch;margin:0 0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;margin-bottom:18px}
+.card h3{font-size:21px;margin-bottom:8px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row input{flex:1 1 240px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px;margin:0 0 20px;padding:0;list-style:none;counter-reset:s}
+.steps li{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;counter-increment:s}
+.steps li::before{content:counter(s);display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--pine);color:#fff;font-weight:700;margin-bottom:6px}
+textarea{min-height:190px}
+table{width:100%;border-collapse:collapse;margin-top:12px}
+td,th{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;overflow-wrap:anywhere;word-break:break-all}
+.reveal{text-align:center;padding:22px 10px;border-radius:14px;background:var(--pine);color:#fff;margin-top:16px}
+.reveal small{display:block;font-size:15px;opacity:.9}
+.prefs{background:rgba(255,255,255,.14);border-radius:12px;padding:12px 16px;margin:16px auto 0;max-width:560px;text-align:start}
+.prefs p{margin:4px 0 0;font-size:17px;white-space:pre-wrap;overflow-wrap:anywhere}
+.reveal strong{display:block;font-family:Fredoka,sans-serif;font-size:clamp(32px,8vw,48px);line-height:1.1;margin-top:6px;overflow-wrap:anywhere}
+#preview{max-height:320px;overflow:auto}
+@media(max-width:600px){table,tbody,tr,td{display:block}thead{display:none}tr{padding:10px 0;border-bottom:1px solid var(--line)}td{border:0;padding:4px 0}}
+</style>
+<main><div class="wrap">
+
+<section class="view" id="v-reveal">
+  <h2>See who you're buying for</h2>
+  <p class="lead">Type the 6-digit code the organizer sent you. Check that nobody is looking over your shoulder first.</p>
+  <div class="card">
+    <form id="revealForm" class="row">
+      <input id="giftIn" autocomplete="off" spellcheck="false" inputmode="numeric" placeholder="123456" aria-label="Your 6-digit code">
+      <button id="revealBtn" type="submit">Reveal my match</button>
+    </form>
+    <div class="reveal" id="revealOut" hidden><small>You're the Secret Santa for</small><strong id="recip"></strong><div class="prefs"><small>Their gift preferences</small><p id="prefs"></p></div></div>
+    <p class="msg" id="revealMsg"></p>
+  </div>
+</section>
+
+<section class="view" id="v-organizer" hidden>
+  <h2>Organizer: draw names</h2>
+  <p class="lead">Collect sign-ups with a Google Form that has two questions: <em>Name</em> (short answer) and <em>Gift preferences</em> (paragraph). When everyone's in, turn off responses and paste them below.</p>
+  <ol class="steps">
+    <li>Send everyone your Google Form to sign up.</li>
+    <li>When you're ready to stop, turn off "Accepting responses" and list everyone as <em>Name: preferences</em>, one per line.</li>
+    <li>Paste here and draw. Copy the sealed block and paste it to Claude. Once Claude says the page is updated, send each person their 6-digit code plus this page's link.</li>
+  </ol>
+  <div class="card">
+    <h3>Paste sign-ups</h3>
+    <p class="msg" style="margin:0 0 8px">One person per line, with a colon between the name and their gift preferences: <strong>Name: preferences</strong>. Leave out the colon if someone has no preferences.</p>
+    <textarea id="paste" spellcheck="false" placeholder="Maya R: loves tea, cozy socks, no candles&#10;Jordan T: board games or anything Lakers&#10;Priya S: plants, books, under $25"></textarea>
+    <p class="msg" id="parseMsg"></p>
+    <div id="preview" hidden><h3 style="font-size:17px;margin:14px 0 4px">Check that names and preferences are split right</h3><table class="stack"><thead><tr><th>Name</th><th>Gift preferences</th></tr></thead><tbody id="prevBody"></tbody></table></div>
+    <div class="row" style="margin-top:8px"><button type="button" id="drawBtn">Draw names</button></div>
+  </div>
+  <div class="card" id="results" hidden>
+    <h3>Step 1: send the sealed block to Claude</h3>
+    <p class="msg" style="margin:0">This holds everyone's match, locked so it only opens with each person's code. Paste it in your chat with Claude, and Claude will put it on the page.</p>
+    <div class="row" style="margin-top:12px"><button type="button" id="copyBox">Copy sealed block</button></div>
+    <h3 style="margin-top:24px">Step 2: send out the codes</h3>
+    <p class="msg" style="margin:0">Wait until Claude says the page is updated, then send each person their code. The pairs are never shown here, so don't try anyone's code yourself. These stay saved in this browser in case you close the page.</p>
+    <div class="row" style="margin-top:12px"><button type="button" id="copyAll">Copy all codes as a list</button><button type="button" class="ghost" id="clearBtn">Clear and start over</button></div>
+    <p class="msg" id="resMsg"></p>
+    <table><thead><tr><th>Send to</th><th>Their code</th><th></th></tr></thead><tbody id="resBody"></tbody></table>
+  </div>
+</section>
+
+</div></main>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const enc = new TextEncoder(), dec = new TextDecoder();
+const NAMEMAX = 24, PREFMAX = 300, STORE = "ss-results-v3";
+// The sealed matches from the latest draw. Claude replaces this line when the organizer sends a new block.
+const BOX = "SSBOX1.eyJzIjoiYnNjU2RHT25rVHNZaWN5U2sxa1BUZyIsImUiOnsiLVpzRWtKOEdZOVUiOiJKZ0VJNDRVd1ZTMURYU1ZjUllGOGlxbUNZYno3LVljWHRvS1JjNWJEV0w0eUp3UGgtRDVDSXktS01KaXZnc0xnVFRXOVZSa1hXcjd0eXJWN0JvOExNUmg1NXVHLXdkMHhabjVYUDhVeHNBNWxLODBxZEg3OHczQmdpZHk5X3RJRnAyYnNfUFN2YzZLWE96U1BfQ0Z4T2hiYUwtTjBQQkZnR0NKM2E5S2FxUVVrRWtyamNvbEdoYklpNDZSVnI2bVpIZlJxMVJiVjNEQmVkV1NvdWNjMDM1bnNCZnZoMDR6Z19iVXFtUjV0d2szdVJVTVRQaDN6OGctWHQtQlNSampTTDJNckxmZTUwbUdrczRHakNDUGFzUkpMSmtoTW1wU192Sm1JSk9Xd1d4eDNPeEtBdGhtMmZaNm1INHpCTTIwQU13IiwiMTlpUUhZSW1MZFEiOiJ3dzM4UEprZ2JxaFhjVElETVQ0Q3piUWZhLWhoYlZZc1hlM2tQQ3RfQnNWSVI0TXpOUGRnR0hwRGVzdXZFbGdUVnllaTI4LWV1UTA4d2tEaW1QSzVxYXBhcWxsNUppR2hrWWgxaERyTkcxUVYzOEhvck90Y0daczhETHRqWkZyZVlIX1Bwa3YxZU14U1pSYUVJLTdUbm9fS0pvUGFrei1Zb3VkTVZlQmpTWnM4LVNYTnc3eVBxYlpzd3BidkZmUE55MUJvWEJJYTJudkVrWHNuZDNodmZSQVNDOEIwVHdndTd4ZnpHSE1MVERabG1NYmZVUHNUT21aVVJDSGV5dDFacFNYS0s4RHA1RDU1dTV3a3ozcmJmV2Fya095eDBXS2VNMUVzdkk4SV9ncnM0Zk1QVWZLMEo2WXlBZFBISzY2V3NBIiwiMlB2eWZuWVJyaUEiOiIyWHRZcGRRZEczYUozczF1WktDMk1YcVg1aDV4YVJiS3psVDB1OUFubDk3SXFIYXI3WU1Rc1o1RHA4dVlhdXh2UUtaeWRmYVk3Y2xKUlFjVk1vaFZ1NzZKU3B1YXY5QnhGdzlEOW9RSGlIbnNYelNtczFQcXhtcTY3NlRwNzRhdVFnYzFwV2RxNTUtRUVVVjhZS1hheG8wUDVaXzdEU0JGZXhjMmxHVEl0cjNOa1AxSmlIZi1IZFJHU2dCVXdhMTY0eHhhQ1BHNlhLdXJhNmhMcFNKeUhfTUtrTkxrdWwxY0RCb3RpaDNrWlA3REJSRGJhOXl3UE9hUk1tc2ZCT1dTVWVvZVQybmR1dU16WlN2NkhpVDNlWFU5c0l0TlRULXZYSEtoOWlkcXVyQy1DNVhEUU5Ba2xuQnprVWNDM1RjWF93IiwiMlktUFR2ZW1iWGciOiJzMUZKUk4yQ2ctRXBIeURjSktJSS1LdVZFU2Jkdm5IQnFvak9zUHdmZFpKQUhJQ0xfQm5NWEQ4TjIwS0kyX2k3LXFTaGtBckxYTk1CdlE5TEl1RHFmckZhal9Ia19PSU52ZlAwNlJEUWU0NlFYdWMwOEN1UlFwWUctdElhclJ2OXlXS1c1MXl6ZmhjWkdOWmkzU3hiYmdLSHNkQnEtYnlxS0tCYjhfLVVXd0F4Q1JmeFRCUTBUenpESVFxWFhyNnZ4NmNZay15ZFRfU3BaOTVxQUQ5WkxFdFgybktFZUhNalgtZUxxQ3NzQzFHQW92bWswemxaNFg1dUNHc2tlS3d6LW9kV1l2VjAyWXk4SlJHZXhMSzlrbnZIYTlnOUF5OEtGc2d4VVdKblZTMmxrcXJaa2VYQUVJNnI5YmVzV0owdEx3IiwiOEhBRzVFRURLa2MiOiIyeGpub092WjBtbTJnUmkybk5EVy1oZl9sSVdfNHlqdFctMGY3bGpaQjYxZlYySVBTNG16Sl8zVjdYTnIyLTFuUng5RnBQSTFUeWpVVDRvLTJHaENHUTE3MENiTE5EWkNDLXN0cFBhWGg1d1FqRFNQWmVzMEpjcDBKTlJFNS1iWlBVTnlydzdGQ1RPVGlKQ0Nod2sxWmFBSHNrbF9fVm5KNUV1Vl85V3VxVW1iaVBqcTBQbERHb1Q1UlRNY0ZvUThCNEdMYU1VLUtSX2d0NWdJaTZPTGo0cWx1TXhNbTNkU3lveGk0ZC1Xb3NMUHczNVZYT091OFBULW5TYk5TU1U5VXBXbkRLdElSSjc4Q012WVhCdFhmbFFtdC02U0s5SGFjTERISlFQcWlkSENYd0hSWXB6LXpMRjBtUWNySUtBd0xRIiwiRTExaFdYUzBzbFkiOiI5UVROamF1VEw1bGVhRi11QTAzUGtJZzY5MGNqSjV3X2VrLUg0NWRZZHJUdkI1cTkxRVNEMW5fbG9vMzJRR2lMeXptVVlUQnBOV0JFenpfcmx6Q1Bpc25kSV8tMkhLZDBPS2JxQlZKWml3NERPVXdzZjduSVlHVXFlTnluallCSWI4VVhLWW9hOFpzY0ZySWsydXc5akRqNlN3YVZpSFVoT1hSX2YwaTMxZWpCWkw1bXlodkRKX3BNNnpBUXJEb01vLXdpLU9EVE9LV1JqU1VhYmFtbS01dXhka1Vtd21WeEw2d1czSkVSZy1KbXk5Z3drR0ljMzA4dTljSjk1LUNJLWJVTldEMWRuV3h1ZUlkdHEtTlRzaTQ3a2R6ZDRldHc3QnpWdWZyazk5RzFGaGFlYmxHc1hrX0hHb0JHMlRTSlNRIiwiRWExX2xzdE4yQ0EiOiI0OGI5NGxoLUVEeWs3MmcyQVlQakoxOHN0bThJbk9uanlnem5Na0NZTjRubk91ZWk5Tkp3WF9RR0NrTFZ6YUtWUUFHRnM2QTVMY0tKcnBZNElfajZtSWZNTWpBUkkteEZkYVFmN2Nwa2hmbG00LTJFLUdpU1d5VlRaMnQzbDR0aEpzMmdHcC1qNDU0U1RkRGZXYmRNa3RFNnpGNU84UC1RanNkZ3J5VUtxNG5OcGI0aFRkWThPbExyRGhCZGZ1Uk1QRTVEckJUYWItN3hORUZVWnU0Um52aWI0OEtLQk13aFo4V3VkelNfTjhpV0U1cFZsZ0VSN1hVR29kYUFYU1BWR3lENFgxTGtqVkc5SF9UU1Y0ajJuNy1kSkFiZzA1UURhVjlhN0ZoQjYtZHk5cUgyTDlITWt5YmRTM3ljbldTMmx3IiwiRXRuUUpkLTBmQUEiOiJZdmtGdGF3Y1lYRGhpbUVZUEhNNXc4YU1XcVpTT0M5MzA2U3JuRU80WjBjVjZ3N0w1LUlNQjRybGZlY0NXUkd2UEliUlFxWnkweTFJbmhKRHFxaUVId1BycnVaVjIxbE5zVG03ZkhEWTJJeVNvWXFpdmxZVl9fa0RWc0lnVmtucUprWG5iWms3cUFxM25sVWhqSGZxTDN0dHNtaUs3dEZRaDBkRC1pRFVkMnhib1A1RDRFZU03WU1mUHd0aVAwaHBHQUFXaEp2Wk9yUms5bGlYMzJud081ZnBvTzd5ckx4M1hCM1BlVTdLSVdxWDl3TTlMclc0VmJZVTliZWpmbHFMaTJVUnhveWVDamszMU1KWlZDNk1ZMVc5MEZrakZOMlJvZ3F6Q05UWktwVGNlbHlfWTEwRnI4US1vWXRSTjJnMV9nIiwiSVRnRHpUbXppTEUiOiJaSWF0X3c2SUZBNHBkQ241aVhzXzJnSEcyVHVCbzFtUEU3Z0ExSkpQX0M1b2NXS0N6RXNaT21fYlV4ZzFwbUlhdEFIelVvclNuRkJZOXhFclVDWkMxTXVibU5vTkJtTVU3bjVFMHBXSl9FT1ZmdHpHS1RNOUJRdVV6NDktQ1VaWDNjbEE1OWdTZFAyZlhHVlFtTTNBSjJHeEE4Rjg5TzJOTjR3V0lIbnRqbGdlcXFqMUJPUW9tS3VoTU1WWnZnblcyVEs2Q1dPRWhtX2t3MVA4VmhLWkZ2X1hfejdiZnRkWnhwc25KRmRMUndTVm1qWGl3cWNlUkFGcGoxeUpmTWJtQkZpTFZHSUNMVUZCMTZYQ1gyeFl4WTRXZFUxOGh6MlFzYU9TOEM2NnoycmQ5VXY5RFFycmNYeE9yaEF3VFN0M3JnIiwiTXhtMjZUZHFwV28iOiJHckVEcDFDaHJIcGNIcXA1Z25vMTFXekhpNFM5QmROcThsQlNnWGNTU2s4UV9OTFN4S2VOMVBFT3JvYmEzVFRjLVpaZzRCeHdlemlzcTh6aXFXdUFsZ2ZPR2R1VlpHNTdmUHlJejJMUFBOaHNPLVJRUUVpdWY5d1dlckZDYm5pS0w1ZjFHd0d5SGRrMncxSmFueVZXT3JyeWxpR20tSnZLYllfbVdfRnl6QTMwWXlrRlVVaWlyYjdRUXo1bXNtbHZqdERQeGNWdVFPdDU4aklnQnNYclFsNTBCQTZDLUtlZmx2cUVwbzB1Um9MWlAyOGlqYW1zZm8xalB6R0hFNmIzM0tSX0tUdm15MWVjbTZOTE5ka0o2UWJVLVZUbV8xdmx3RWFvVUVoYktId20wSUFLNHNHeS1TZGZhWWNwcDgtLUV3IiwiU0dhMHh0TDJRZG8iOiJkeGhicnEzX0xMSFp0Ym5jSHpuY3ptbVdoV3NZTVhyMmFjRFpSZEY5elFfUDRDQzIzNUxVY0k0UzUyclh5LUtHNFdXZ1FNVV90SEZXbFdRSGhVRjFoWmF6eTBUMUMxaE14MG0xUTRRODlOcklrTlZ0dUs5ai1LX3Z0QWJ3VzlnMHVoQ1lOLWRLNkVmQVhoMnFkek1oMW1ITVdiM2xQdlQ5NWdxMUtobHlQS3FmUlBKREljRmJldG90OFh4LTdKdGpLc0RwRzdfUzhRUi1vM3V1VHRLV2syUEh6NTBKMUZubnNlM1h2OGpCMWJ2elJwcDVtakJHckZGc1JXUTE4dXo1YktGa3R4LUh2d1I2M0EyN2Z6R1lycnpVc2VBb2R0cE4zM1Fjb2JMZ1lad2l0X0F1SjRCVTZ5YWw2ZjRwSGRSM0dnIiwiWmZnLXY1bWlxNWMiOiJmQWw0V1RJbFdlVENmdDlwOWxsSXh2Y290amg0UXZrTnlxaXNCYmo3NW93M19WYllaYW5yTWNzYjVSRmVDRUZjeDRCWkc4cmc5dEJ4b2RkQk1MNTA2cWo3MExuWU94ZXJ0Z2U3bm84QkpCcUhLSWxKeXdZM3ZlTExOS2sxMDVWMmJqYW1vRkN2VERTMzQ0Um5GZThnN2NEakpMSkU3SnloaE1TcmY1RnBIdC10QkxoWERHeDJkNmhSaFpBbkROUU1KclhJcXpxX1NVOU9nc21kMnRITFRTcWs1TVZfOTIzNEFTNG5xQmZQMHgtcWZNc20wTEJuVTBmUU1jQWR4TzhUSzA4dV8tNUU4cmlwNjFieDRXRERFdGhQS283d1FCTy0xQXFxWGZsNURkdlp2R25SWVdCRWVlSHZONWJBRjBsMURnIiwiYW5jMF9kdTc1eGciOiJDUzBIMlRnSlVBSTgtc1FuUy1tMFFhTlNhcjQ4cGQ4dzNDaG5veDlXMHdfeDRRQzEyWEtzZjUweEItS1lveFYtM1FoenRLRTgtRGp4TzdueWpLbXRFN3h6UGZqRDFiamxmVEhoa1JzRmg3SXB1MFp1ZUFPamREdE03bDFPQWxkRHlnV0o4ZkRtaGQ5U2ZuVGZDVVJ3RG1ZdTFyTXlQSjktX2NBUGsyY1ZJWHc3NnJ0TEgyenFDV01DdFV6VFBHcFRoRy1kTExvUlE3bEs1d0xxNmdacGlqR1lPaXlfdkN1alpuTDRkSU1ZTHFNNWllVmJkaGpmNTM3THRsRmxIYkx3QkdBdWV3Nk5HZll5dHRhMFdhUGVpa2ZnZ3BmYkUtV2dvSjFwcGt0UlhoYTBhalgzZXpfTFVCS3JENG9IQUQzU1R3IiwidVY4b3F0LU5SNFEiOiJaYWZWUFpJeWc0Sk9EREVpaUpldW1SakoxZjlUMzcwa0xxazVVMGUwMC1XTFZtNkM4RHpkZXJLVWRNdGRWZGd6OGZucThGWkhOVmFQNkVWcTgzY1FWVDVwRU5oYTZlUVR4aEY1REVuYjF6bTlGaVV2VzRfU21yQTdNWjgyVDhVQ3lhRDBvTTN3U3RkTHpjc1FoVFh2ZHk1ZmozaXR6U2ZUMXQxWHpEbC1SYkRoMzNra0syT1N2WWFPb1hTREhFSlU4VURMdm8wTmp0Q1JZa2NGLUFBWEZfWHBaall0ajBaVE5mdW1NX2JtalB6YjJKbEMwUkhjNUdNUk0xYXUwLTFvS0FSNWxiZVFfZFJXcFQ3alQyeXFEZW9EeUtQblUxU1duTDhSbW9rNWtTN1JDc3JEMjdWUWV3aTN1aExrV0ZnaVZ3IiwiekZWZVdFVUp0OHciOiJvX1ViYXpCbWxQRUpDX2UwLTJLb3hfQ1o3c2dURXlXenRhNmdaWTFCWEZ4NWZhMVZ4c2hMcEt1ZFR0eFd3bVBfYjF3RjVWMUJTc0xSYk03eGNqRHNrTTVtV2dfRTlOVU9zVVpaWWU0a2c3cnVnVFVUYUg5VnJhRHdqNUROWHBRYXhQVVVkRFBaQzZOTVJEUlBpdC05R21adWdHc3RGQVQ0SnBsOFJqZ1lvVHNsRzE4Vmd4Z1ZsNzRrQ2l5dHo0V3ktTHZCNkltd3dtMDhpc3VPWFRCWDAzaE9sUldQQkxNMEtpUUFRM2R1cFRaT3ZiNFVmellzYkM0UnRzY2NJNTZkRGJOeFFJdjVlN2pHSGxyVC1xZ3FRc1VubXctRXdXSVJoaUcybVJKM3JMR0I4cTRIdjN2WV9KNUE3U1pKNEswQW9nIn19"; // SEALED-BOX
+let box = "";
+
+const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+const unb64u = s => { s = s.replace(/-/g,"+").replace(/_/g,"/"); while (s.length % 4) s += "="; return Uint8Array.from(atob(s), c => c.charCodeAt(0)) };
+function randInt(n){const a=new Uint32Array(1);const lim=Math.floor(4294967296/n)*n;do crypto.getRandomValues(a);while(a[0]>=lim);return a[0]%n}
+function setMsg(el,t,err){el.textContent=t||"";el.classList.toggle("err",!!err)}
+async function copy(text, el){try{await navigator.clipboard.writeText(text);setMsg(el,"Copied.")}catch{setMsg(el,"Copy didn't work here. Select the text and copy it by hand.",true)}}
+
+const IV = new Uint8Array(12); // every code has its own random key, so a fixed IV is safe
+async function keyFrom(seed){ return crypto.subtle.importKey("raw", await crypto.subtle.digest("SHA-256", seed), "AES-GCM", false, ["encrypt","decrypt"]) }
+async function squeeze(bytes, mode){
+  try {
+    const st = new Blob([bytes]).stream().pipeThrough(mode === "c" ? new CompressionStream("deflate-raw") : new DecompressionStream("deflate-raw"));
+    return new Uint8Array(await new Response(st).arrayBuffer());
+  } catch { return null }
+}
+// short codes: compressed text, 6-byte key seed, 4-byte check so typos are caught
+async function seal(text){
+  const raw = enc.encode(text), z = await squeeze(raw, "c");
+  const body = z && z.length < raw.length ? [1, ...z] : [0, ...raw];
+  const seed = crypto.getRandomValues(new Uint8Array(6));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM", iv:IV, tagLength:32}, await keyFrom(seed), new Uint8Array(body)));
+  return "S2" + b64u([...seed, ...ct]);
+}
+async function open(code){
+  code = code.replace(/\s+/g,"");
+  let t;
+  if (/^S2/.test(code)) {
+    const raw = unb64u(code.slice(2));
+    const pt = new Uint8Array(await crypto.subtle.decrypt({name:"AES-GCM", iv:IV, tagLength:32}, await keyFrom(raw.slice(0,6)), raw.slice(6)));
+    const body = pt[0] === 1 ? await squeeze(pt.slice(1), "d") : pt.slice(1);
+    if (!body) throw new Error("bad");
+    t = dec.decode(body);
+  } else { // codes made before Dec 29
+    const raw = unb64u(code.replace(/^SS/,""));
+    const pt = new Uint8Array(await crypto.subtle.decrypt({name:"AES-GCM", iv:IV}, await keyFrom(raw.slice(0,9)), raw.slice(9)));
+    let n = pt.length; while (n && !pt[n-1]) n--;
+    t = dec.decode(pt.slice(0,n));
+  }
+  return split(t);
+}
+const split = t => { const i = t.indexOf("\n"); return i < 0 ? {name:t, prefs:""} : {name:t.slice(0,i), prefs:t.slice(i+1)} };
+// 6-digit codes: each code turns into a lookup tag plus a key; the box maps tags to sealed matches
+async function derive(code, salt){
+  const base = await crypto.subtle.importKey("raw", enc.encode(code), "PBKDF2", false, ["deriveBits"]);
+  const bits = new Uint8Array(await crypto.subtle.deriveBits({name:"PBKDF2", salt, iterations:150000, hash:"SHA-256"}, base, 320));
+  return {tag: b64u(bits.slice(0,8)), key: await crypto.subtle.importKey("raw", bits.slice(8), "AES-GCM", false, ["encrypt","decrypt"])};
+}
+function readBox(str){
+  const o = JSON.parse(dec.decode(unb64u(str.replace(/^SSBOX1\./,""))));
+  if (!o || typeof o.e !== "object" || typeof o.s !== "string") throw new Error("box");
+  return o;
+}
+async function openNum(code){
+  if (!BOX) throw new Error("nobox");
+  const o = readBox(BOX), {tag, key} = await derive(code, unb64u(o.s));
+  const ct = o.e[tag]; if (!ct) throw new Error("nocode");
+  const pt = new Uint8Array(await crypto.subtle.decrypt({name:"AES-GCM", iv:IV}, key, unb64u(ct)));
+  let n = pt.length; while (n && !pt[n-1]) n--;
+  return split(dec.decode(pt.slice(0,n)));
+}
+
+/* views */
+function route(){
+  const v = location.hash === "#organizer" ? "organizer" : "reveal";
+  for (const n of ["reveal","organizer"]) $("v-"+n).hidden = n !== v;
+}
+addEventListener("hashchange", route); route();
+
+/* organizer */
+// reads tab-separated rows as copied from Google Sheets (quoted cells may hold line breaks)
+function rows(text){
+  const out = []; let row = [], cell = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"' && text[i+1] === '"') { cell += '"'; i++ } else if (c === '"') q = false; else cell += c }
+    else if (c === '"' && cell === "") q = true;
+    else if (c === "\t") { row.push(cell); cell = "" }
+    else if (c === "\n" || c === "\r") { if (c === "\r" && text[i+1] === "\n") i++; row.push(cell); out.push(row); row = []; cell = "" }
+    else cell += c;
+  }
+  row.push(cell); out.push(row);
+  return out;
+}
+function parse(text){
+  let r = rows(text).map(x => x.map(c => c.trim())).filter(x => x.some(Boolean));
+  if (r.length && /^(timestamp|names?)\b\s*(:|$)/i.test(r[0][0])) r.shift();
+  return r.map(x => {
+    if (x.length > 2 && /\d{1,4}[\/.-]\d{1,2}[\/.-]\d{1,4}/.test(x[0])) x = x.slice(1);
+    if (x.length === 1) { const m = x[0].match(/^([^:\t]{1,40}?)\s*:\s*(.*)$/s); if (m) x = [m[1], m[2]] }
+    return {name: (x[0] || "").replace(/\s+/g," ").trim(), prefs: x.slice(1).filter(Boolean).join(" ").replace(/[ \t]+/g," ").trim()};
+  }).filter(p => p.name);
+}
+function showParse(){
+  const ps = parse($("paste").value), tb = $("prevBody"); tb.textContent = "";
+  $("preview").hidden = !ps.length;
+  for (const p of ps) {
+    const tr = document.createElement("tr"), a = document.createElement("td"), b = document.createElement("td");
+    a.textContent = p.name; a.style.fontWeight = "700"; b.textContent = p.prefs || "(none)"; if (!p.prefs) b.style.color = "var(--soft)";
+    tr.append(a, b); tb.append(tr);
+  }
+  const w = ps.filter(p => p.prefs).length;
+  setMsg($("parseMsg"), $("paste").value.trim() ? `${ps.length} ${ps.length === 1 ? "person" : "people"} found, ${w} with gift preferences.` : "");
+}
+$("paste").addEventListener("input", showParse);
+// Google Sheets puts a real table on the clipboard: read its cells so name and preferences stay in separate columns
+$("paste").addEventListener("paste", e => {
+  const html = e.clipboardData && e.clipboardData.getData("text/html");
+  if (!html || !/<td|<th/i.test(html)) return;
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const trs = [...doc.querySelectorAll("tr")];
+  if (!trs.length) return;
+  e.preventDefault();
+  const text = trs.map(tr => [...tr.querySelectorAll("td,th")].map(td => (td.innerText || td.textContent || "").replace(/\s+/g," ").trim()).join("\t")).join("\n");
+  const t = $("paste"), a = t.selectionStart, z = t.selectionEnd;
+  t.value = t.value.slice(0, a) + text + t.value.slice(z);
+  t.selectionStart = t.selectionEnd = a + text.length;
+  showParse();
+});
+let results = [];
+function renderResults(){
+  const tb = $("resBody"); tb.textContent = "";
+  $("results").hidden = !results.length;
+  for (const r of results) {
+    const tr = document.createElement("tr");
+    const a = document.createElement("td"); a.textContent = r.name; a.style.fontWeight = "700";
+    const b = document.createElement("td"); b.className = "code"; b.textContent = r.gift;
+    const c = document.createElement("td"); const btn = document.createElement("button"); btn.type = "button"; btn.className = "ghost"; btn.textContent = "Copy"; btn.onclick = () => copy(r.gift, $("resMsg")); c.append(btn);
+    tr.append(a, b, c); tb.append(tr);
+  }
+}
+$("drawBtn").addEventListener("click", async () => {
+  const people = parse($("paste").value);
+  if (people.length < 3) return setMsg($("parseMsg"), `You need at least 3 people. ${people.length} found.`, true);
+  const seen = new Set();
+  for (const {name: n, prefs} of people) {
+    if (seen.has(n.toLowerCase())) return setMsg($("parseMsg"), `"${n}" appears twice. Delete the repeat, or add a last initial if they're two different people.`, true);
+    if (enc.encode(n).length > NAMEMAX) return setMsg($("parseMsg"), `"${n}" is too long. Shorten it to first name and last initial.`, true);
+    if (enc.encode(prefs).length > PREFMAX) return setMsg($("parseMsg"), `${n}'s gift preferences are too long (about ${PREFMAX} characters max). Shorten them in the box above.`, true);
+    seen.add(n.toLowerCase());
+  }
+  const btn = $("drawBtn");
+  if (results.length && !btn.dataset.ok) { btn.dataset.ok = "1"; btn.textContent = "Draw again? Codes already sent will be wrong. Click to confirm"; return }
+  btn.disabled = true; setMsg($("parseMsg"), "Drawing...");
+  try {
+    const order = [...people];
+    for (let i = order.length-1; i > 0; i--) { const j = randInt(i+1); [order[i],order[j]] = [order[j],order[i]] }
+    const size = Math.max(...people.map(p => enc.encode(p.name + "\n" + p.prefs).length)) + 8;
+    const salt = crypto.getRandomValues(new Uint8Array(16)), e = {}, used = new Set(), res = [];
+    for (let i = 0; i < order.length; i++) {
+      const to = order[(i+1) % order.length];
+      let code, d;
+      do { code = String(100000 + randInt(900000)); if (used.has(code)) continue; d = await derive(code, salt) } while (used.has(code) || !d || e[d.tag]);
+      used.add(code);
+      const pt = new Uint8Array(size); pt.set(enc.encode(to.prefs ? to.name + "\n" + to.prefs : to.name));
+      e[d.tag] = b64u(await crypto.subtle.encrypt({name:"AES-GCM", iv:IV}, d.key, pt));
+      res.push({name: order[i].name, gift: code});
+      setMsg($("parseMsg"), `Drawing... ${i+1} of ${order.length}`);
+    }
+    order.length = 0;
+    const keys = Object.keys(e).sort(), es = {}; for (const k of keys) es[k] = e[k];
+    box = "SSBOX1." + b64u(enc.encode(JSON.stringify({s: b64u(salt), e: es})));
+    results = res.sort((a,b) => a.name.localeCompare(b.name));
+    try { localStorage.setItem(STORE, JSON.stringify({results, box})) } catch {}
+    renderResults(); setMsg($("parseMsg"), `Done. ${results.length} codes ready below.`);
+    $("results").scrollIntoView({behavior:"smooth", block:"start"});
+  } catch { setMsg($("parseMsg"), "Couldn't make the codes. Try again, or use an up-to-date browser.", true) }
+  finally { btn.disabled = false; btn.textContent = "Draw names"; delete btn.dataset.ok }
+});
+$("copyAll").addEventListener("click", () => copy(results.map(r => `${r.name}: ${r.gift}`).join("\n"), $("resMsg")));
+$("copyBox").addEventListener("click", () => copy(box, $("resMsg")));
+$("clearBtn").addEventListener("click", () => {
+  const b = $("clearBtn");
+  if (!b.dataset.ok) { b.dataset.ok = "1"; b.textContent = "Click again to clear"; return }
+  results = []; box = ""; try { localStorage.removeItem(STORE) } catch {}
+  delete b.dataset.ok; b.textContent = "Clear and start over"; renderResults();
+});
+try { const s = JSON.parse(localStorage.getItem(STORE) || "{}"); if (s && Array.isArray(s.results) && typeof s.box === "string") { results = s.results.filter(r => r && typeof r.name === "string" && typeof r.gift === "string"); box = s.box } } catch {}
+renderResults();
+
+/* reveal */
+$("revealForm").addEventListener("submit", async e => {
+  e.preventDefault(); $("revealOut").hidden = true;
+  const raw = $("giftIn").value.trim(), num = raw.replace(/\D/g,"");
+  if (!raw) return setMsg($("revealMsg"), "Type your 6-digit code first.", true);
+  const isNum = /^[\d\s-]+$/.test(raw);
+  if (isNum && num.length !== 6) return setMsg($("revealMsg"), "Codes are 6 digits. Check the number and try again.", true);
+  $("revealBtn").disabled = true; setMsg($("revealMsg"), "Checking...");
+  try {
+    const m = isNum ? await openNum(num) : await open(raw);
+    $("recip").textContent = m.name;
+    $("prefs").textContent = m.prefs || "They didn't list any preferences. Time to be creative!";
+    $("revealOut").hidden = false; setMsg($("revealMsg"), "Keep it secret!");
+  } catch (err) { setMsg($("revealMsg"), err.message === "nobox" ? "Names haven't been drawn yet. Check back once the organizer sends your code." : "That code didn't work. Check the 6 digits and try again.", true) }
+  finally { $("revealBtn").disabled = false }
+});
+}
+</script>
+</body>
+</html>
